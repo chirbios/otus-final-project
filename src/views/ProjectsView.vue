@@ -1,5 +1,5 @@
 <script setup lang="ts">
-
+	import Tiptap from '../components/Tiptap.vue'
 </script>
 
 <template>
@@ -13,6 +13,7 @@
 				<div class="projects-add-img">+</div>
 			</div>
 		</div>
+		<Tiptap/>
 	</div>
 </template>
 
