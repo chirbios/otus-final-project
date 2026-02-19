@@ -65,7 +65,7 @@
             class="component-item"
             draggable="true"
             @dragstart="handleComponentDragStart($event, component.type)"
-            @click="addBlock(component.type as 'text' | 'heading' | 'image')"
+            @click="addBlock(component.type as any)"
           >
             <div class="component-icon" :class="component.type">
               {{ component.icon }}
@@ -78,12 +78,6 @@
           <div class="stat">
             <span class="stat-label">Блоков:</span>
             <span class="stat-value">{{ state.blocks.length }}</span>
-          </div>
-          <div class="stat">
-            <span class="stat-label">Выбран:</span>
-            <span class="stat-value">
-              {{ state.currentBlockId ? 'Да' : 'Нет' }}
-            </span>
           </div>
         </div>
       </aside>
@@ -261,6 +255,15 @@ import PreviewModal from './PreviewModal.vue'
 import WidgetText from './widgets/WidgetText.vue'
 import WidgetHeading from './widgets/WidgetHeading.vue'
 import WidgetImage from './widgets/WidgetImage.vue'
+import WidgetQuote from './widgets/WidgetQuote.vue'
+import WidgetDivider from './widgets/WidgetDivider.vue'
+import WidgetVideo from './widgets/WidgetVideo.vue'
+import WidgetLink from './widgets/WidgetLink.vue'
+import WidgetList from './widgets/WidgetList.vue'
+import WidgetGrid from './widgets/WidgetGrid.vue'
+import WidgetTable from './widgets/WidgetTable.vue'
+import WidgetAccordion from './widgets/WidgetAccordion.vue'
+import WidgetCard from './widgets/WidgetCard.vue'
 
 // Хранилище
 const { 
@@ -313,7 +316,16 @@ interface ComponentTypeItem {
 const componentTypes: ComponentTypeItem[] = [
   { type: 'heading', label: 'Заголовок', icon: 'H' },
   { type: 'text', label: 'Текст', icon: 'T' },
-  { type: 'image', label: 'Изображение', icon: '🖼️' }
+  { type: 'image', label: 'Изображение', icon: '🖼️' },
+  { type: 'video', label: 'Видео', icon: '🎬' },
+  { type: 'quote', label: 'Цитата', icon: '❝' },
+  { type: 'link', label: 'Ссылка', icon: '🔗' },
+  { type: 'list', label: 'Список', icon: '📋' },
+  { type: 'grid', label: 'Сетка', icon: '⊞' },
+  { type: 'table', label: 'Таблица', icon: '📊' },
+  { type: 'accordion', label: 'Аккордеон', icon: '📑' },
+  { type: 'card', label: 'Карточка', icon: '🃏' },
+  { type: 'divider', label: 'Разделитель', icon: '―' },
 ]
 
 // HTML для экспорта
@@ -331,7 +343,16 @@ const getComponent = (type: string) => {
   const components: Record<string, any> = {
     'text': WidgetText,
     'heading': WidgetHeading,
-    'image': WidgetImage
+    'image': WidgetImage,
+    'video': WidgetVideo,
+    'quote': WidgetQuote,
+    'link': WidgetLink,
+    'list': WidgetList,
+    'grid': WidgetGrid,
+    'table': WidgetTable,
+    'accordion': WidgetAccordion,
+    'card': WidgetCard,
+    'divider': WidgetDivider,
   }
   return components[type] || 'div'
 }
@@ -341,7 +362,16 @@ const getBlockTypeLabel = (type: string) => {
   const labels: Record<string, string> = {
     'text': 'Текст',
     'heading': 'Заголовок',
-    'image': 'Изображение'
+    'image': 'Изображение',
+    'video': 'Видео',
+    'quote': 'Цитата',
+    'link': 'Ссылка',
+    'list': 'Список',
+    'grid': 'Сетка',
+    'table': 'Таблица',
+    'accordion': 'Аккордеон',
+    'card': 'Карточка',
+    'divider': 'Разделитель',
   }
   return labels[type] || type
 }
@@ -393,8 +423,8 @@ const handleAreaDrop = (event: DragEvent) => {
   isDraggingComponent.value = false
   
   const componentType = event.dataTransfer?.getData('component-type')
-  if (componentType && ['text', 'heading', 'image'].includes(componentType)) {
-    addBlock(componentType as 'text' | 'heading' | 'image')
+  if (componentType && ['text', 'heading', 'image', 'video', 'quote', 'link', 'list', 'grid', 'table', 'accordion', 'card', 'divider'].includes(componentType)) {
+    addBlock(componentType as any)
   }
 }
 
@@ -585,6 +615,51 @@ onUnmounted(() => {
   color: #388e3c;
 }
 
+.component-icon.video {
+  background: #fff3e0;
+  color: #f57c00;
+}
+
+.component-icon.quote {
+  background: #fce4ec;
+  color: #c2185b;
+}
+
+.component-icon.link {
+  background: #e1f5fe;
+  color: #0277bd;
+}
+
+.component-icon.list {
+  background: #f1f8e9;
+  color: #558b2f;
+}
+
+.component-icon.grid {
+  background: #e8eaf6;
+  color: #3949ab;
+}
+
+.component-icon.table {
+  background: #fff8e1;
+  color: #f57f17;
+}
+
+.component-icon.accordion {
+  background: #f3e5f5;
+  color: #7b1fa2;
+}
+
+.component-icon.card {
+  background: #e0f2f1;
+  color: #00695c;
+}
+
+.component-icon.divider {
+  background: #fafafa;
+  color: #757575;
+}
+
 /* Статистика */
 .stats-panel {
   margin-top: auto;
@@ -657,7 +732,7 @@ onUnmounted(() => {
 .block-wrapper {
   position: relative;
   margin: 16px 0;
-  padding: 16px;
+  padding: 16px 16px 16px 40px;
   border: 1px solid transparent;
   border-radius: 8px;
   transition: all 0.2s;
@@ -676,7 +751,7 @@ onUnmounted(() => {
 /* Ручка для перетаскивания */
 .drag-handle {
   position: absolute;
-  left: -36px;
+  left: 8px;
   top: 50%;
   transform: translateY(-50%);
   width: 24px;
@@ -690,6 +765,7 @@ onUnmounted(() => {
   opacity: 0;
   transition: opacity 0.2s;
   user-select: none;
+  z-index: 1;
 }
 
 .drag-handle:hover {
@@ -703,13 +779,14 @@ onUnmounted(() => {
 /* Действия с блоком */
 .block-actions {
   position: absolute;
-  right: -40px;
-  top: 16px;
+  right: 8px;
+  top: 8px;
   display: flex;
   flex-direction: column;
   gap: 4px;
   opacity: 0;
   transition: opacity 0.2s;
+  z-index: 1;
 }
 
 .block-wrapper:hover .block-actions {
@@ -806,6 +883,51 @@ onUnmounted(() => {
 .type-badge.image {
   background: #e8f5e9;
   color: #388e3c;
+}
+
+.type-badge.video {
+  background: #fff3e0;
+  color: #f57c00;
+}
+
+.type-badge.quote {
+  background: #fce4ec;
+  color: #c2185b;
+}
+
+.type-badge.link {
+  background: #e1f5fe;
+  color: #0277bd;
+}
+
+.type-badge.list {
+  background: #f1f8e9;
+  color: #558b2f;
+}
+
+.type-badge.grid {
+  background: #e8eaf6;
+  color: #3949ab;
+}
+
+.type-badge.table {
+  background: #fff8e1;
+  color: #f57f17;
+}
+
+.type-badge.accordion {
+  background: #f3e5f5;
+  color: #7b1fa2;
+}
+
+.type-badge.card {
+  background: #e0f2f1;
+  color: #00695c;
+}
+
+.type-badge.divider {
+  background: #fafafa;
+  color: #757575;
 }
 
 .property-hint {

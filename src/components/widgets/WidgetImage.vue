@@ -1,15 +1,24 @@
 <template>
   <div class="image-block" :class="{ 'is-editing': isEditing }">
     <!-- Режим просмотра -->
-    <div v-if="!isEditing" class="image-preview" @dblclick="startEditing">
+    <div 
+      v-if="!isEditing" 
+      class="image-preview" 
+      @dblclick="startEditing"
+      @dragover.prevent="handleDragOver"
+      @dragleave="handleDragLeave"
+      @drop.prevent="handleDrop"
+      :class="{ 'drag-over': isDragOver }"
+    >
       <img 
         v-if="props.block.props?.src" 
         :src="props.block.props.src" 
         :alt="props.block.content"
         class="image-display"
+        loading="lazy"
       />
       <div v-else class="image-placeholder">
-        🖼️ Дважды кликните, чтобы добавить изображение
+        🖼️ Дважды кликните или перетащите файл сюда
       </div>
       <div class="image-caption">{{ props.block.content || 'Описание изображения' }}</div>
     </div>
@@ -24,6 +33,21 @@
           class="url-input"
           ref="urlInputRef"
         />
+      </div>
+      <div class="form-group">
+        <label>Или загрузите файл с компьютера:</label>
+        <label class="upload-btn">
+          <span>Выбрать файл</span>
+          <input
+            type="file"
+            class="file-input"
+            accept="image/*"
+            @change="handleFileChange"
+          />
+        </label>
+        <div class="upload-hint">
+          Изображение будет сохранено в проекте как data URL и попадёт в экспортируемый HTML.
+        </div>
       </div>
       <div class="form-group">
         <label>Описание:</label>
@@ -64,6 +88,7 @@ const emit = defineEmits<{
 
 // Локальные состояния
 const isEditing = ref(!props.block.props?.src) // Если нет картинки - сразу в режиме редактирования
+const isDragOver = ref(false)
 const localSrc = ref(props.block.props?.src || '')
 const localCaption = ref(props.block.content || '')
 const urlInputRef = ref<HTMLInputElement | null>(null)
@@ -87,6 +112,51 @@ const cancelEditing = () => {
   isEditing.value = false
   localSrc.value = props.block.props?.src || ''
   localCaption.value = props.block.content || ''
+}
+
+const processFile = (file: File) => {
+  if (!file.type.startsWith('image/')) {
+    alert('Пожалуйста, выберите файл изображения')
+    return
+  }
+
+  const reader = new FileReader()
+  reader.onload = () => {
+    if (typeof reader.result === 'string') {
+      localSrc.value = reader.result
+      if (!isEditing.value) {
+        saveChanges()
+      }
+    }
+  }
+  reader.readAsDataURL(file)
+}
+
+const handleFileChange = (event: Event) => {
+  const target = event.target as HTMLInputElement
+  const file = target.files?.[0]
+  if (!file) return
+  processFile(file)
+  target.value = ''
+}
+
+const handleDragOver = (event: DragEvent) => {
+  isDragOver.value = true
+  if (event.dataTransfer) {
+    event.dataTransfer.dropEffect = 'copy'
+  }
+}
+
+const handleDragLeave = () => {
+  isDragOver.value = false
+}
+
+const handleDrop = (event: DragEvent) => {
+  isDragOver.value = false
+  const file = event.dataTransfer?.files[0]
+  if (file) {
+    processFile(file)
+  }
 }
 
 // Функция для тестового изображения
@@ -126,6 +196,13 @@ const insertPlaceholder = () => {
   border-radius: 8px;
   color: #999;
   font-size: 14px;
+  transition: all 0.2s;
+}
+
+.image-preview.drag-over .image-placeholder {
+  border-color: #409eff;
+  background: #f0f9ff;
+  color: #409eff;
 }
 .image-caption {
   margin-top: 8px;
@@ -144,6 +221,25 @@ const insertPlaceholder = () => {
   margin-bottom: 4px;
   color: #333;
   font-weight: 500;
+}
+.upload-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 4px;
+  border: 1px solid #dcdfe6;
+  background-color: #f5f5f5;
+  cursor: pointer;
+  font-size: 13px;
+}
+.file-input {
+  display: none;
+}
+.upload-hint {
+  margin-top: 6px;
+  font-size: 11px;
+  color: #999;
 }
 .url-input, .caption-input {
   width: 100%;
